@@ -25,6 +25,7 @@ def _get_conn() -> duckdb.DuckDBPyConnection:
 
 
 def list_tables() -> str:
+    """Lists all user schemas and tables in AdventureWorks (cached)."""
     global _CACHED_TABLES
     if _CACHED_TABLES is not None:
         return _CACHED_TABLES
@@ -42,3 +43,43 @@ def list_tables() -> str:
         return _CACHED_TABLES
     except Exception as e:
         return f"Table Discovery Error: {str(e)}"
+
+
+def get_table_schema(table_name: str) -> str:
+    """Returns column names and data types for a schema-qualified table (e.g., Sales.SalesOrderHeader)."""
+    clean_table = table_name.replace('"', "").replace("[", "").replace("]", "").strip()
+    if "." not in clean_table:
+        clean_table = f"dbo.{clean_table}"
+
+    if not TABLE_NAME_PATTERN.match(clean_table):
+        return "Schema Error: Invalid table name format. Use schema.table (letters, numbers, underscores only)."
+
+    try:
+        con = _get_conn()
+        df = con.execute(f"DESCRIBE SELECT * FROM {clean_table};").df()
+        return df.to_markdown(index=False)
+    except Exception as e:
+        return f"Schema Error: {str(e)}"
+
+
+def run_readonly_sql(sql_query: str) -> str:
+    """Executes a read-only SELECT or WITH query against <schema>.<table>."""
+    raw = sql_query.strip().rstrip(";").strip()
+    if ";" in raw:
+        return "Error: Multiple SQL statements are not allowed."
+
+    cleaned = raw.upper()
+    if not (cleaned.startswith("SELECT") or cleaned.startswith("WITH")):
+        return "Error: Only read-only SELECT or CTE (WITH) queries are allowed."
+
+    if any(keyword in cleaned for keyword in FORBIDDEN_SQL_KEYWORDS):
+        return "Error: Restricted SQL keyword or system function blocked."
+
+    try:
+        con = _get_conn()
+        df = con.execute(raw).df()
+        if df.empty:
+            return "Query executed successfully, but returned 0 rows."
+        return df.head(25).to_markdown(index=False)
+    except Exception as e:
+        return f"SQL Execution Error: {str(e)}"
