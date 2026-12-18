@@ -1,0 +1,27 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: local-ollama
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+  sql-agent:
+    build: .
+    container_name: sql-analyst-agent
+    depends_on:
+      - ollama
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: agent-tunnel
+    depends_on:
+      - sql-agent
+    command: tunnel --no-autoupdate --url http://sql-agent:8501
+
+volumes:
+  ollama_models:
