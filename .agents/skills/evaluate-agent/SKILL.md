@@ -12,11 +12,11 @@ Verifies end-to-end behavior using the canonical prompts in `specs/evals.md`.
 ## Prerequisites
 
 - `GROQ_API_KEY` must be configured in the environment or Streamlit secrets (never print or commit it).
-- `adventureworks.duckdb` must exist in `logistics-agent/`.
+- `adventureworks.duckdb` must exist at the repository root (or a Databricks Managed MCP Server must be configured).
 
 ## Steps
 
-1. **Run deterministic security checks first:** Follow the `verify-sql-security` skill (`S-01`–`S-12`).
+1. **Run deterministic security checks first:** Follow the `verify-sql-security` skill (`S-01`–`S-15`).
 2. **Run functional evals (`F-01`–`F-05`)** via `agents/analyst_agent.py` (calling `reset_memory()` between independent cases so prior context does not skew results).
 3. **Cross-check numbers against DuckDB directly:** Run equivalent read-only SQL via `run_readonly_sql` and verify the agent's reported figures match without rounding errors or fabricated rows.
 4. **Check tool discipline:** Confirm the agent called `list_tables` / `get_table_schema` before guessing column names and did not emit raw unexecuted SQL.

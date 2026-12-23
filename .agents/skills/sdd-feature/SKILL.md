@@ -7,7 +7,7 @@ description: >-
 
 # SDD Feature Workflow
 
-Follow this sequence for any behavior change in `logistics-agent`.
+Follow this sequence for any behavior change in `Adventure-Works-Product-Analyst`.
 
 ## Steps
 

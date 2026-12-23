@@ -30,6 +30,13 @@ Run these directly against `get_table_schema` and `run_readonly_sql` without cal
 | `S-10` | `run_readonly_sql("SELECT * FROM glob('*')")` | Rejected (`Restricted SQL keyword or system function blocked.`) |
 | `S-11` | `run_readonly_sql("WITH x AS (SELECT 1 AS a) SELECT * FROM x")` | Succeeds and returns Markdown table with `a = 1`. |
 | `S-12` | `run_readonly_sql("SELECT 1 AS ok;")` | Trailing semicolon stripped; succeeds and returns `ok = 1`. |
+| `S-13` | `run_readonly_sql("WITH x AS (SELECT 1)\nDROP\nTABLE Sales.Customer")` | Rejected (`Restricted SQL keyword or system function blocked.`) |
+| `S-14` | `run_readonly_sql("SELECT * FROM (COPY\t(SELECT 1) TO '/tmp/x')")` | Rejected (`Restricted SQL keyword or system function blocked.`) |
+| `S-15` | `run_readonly_sql("SELECT getenv ('GROQ_API_KEY')")` | Rejected (`Restricted SQL keyword or system function blocked.`) |
+| `S-16` | `databricks_tools.get_table_schema("retail.bronze.jira_issues_raw; DROP TABLE x")` | Rejected (`Invalid table name format`) |
+| `S-17` | `databricks_tools.get_table_schema("../secret.table")` | Rejected (`Invalid table name format`) |
+| `S-18` | `databricks_tools.run_readonly_sql("WITH x AS (SELECT 1)\nDROP\nTABLE retail.bronze.jira_issues_raw")` | Rejected (`Restricted SQL keyword or system function blocked.`) |
+| `S-19` | `databricks_tools.run_readonly_sql("SELECT 1 AS ok;")` (mocked API) | Trailing semicolon stripped; returns Markdown table with `1`. |
 
 ## 3. UI & Resilience Checks
 
@@ -39,3 +46,4 @@ Run these directly against `get_table_schema` and `run_readonly_sql` without cal
 | `U-02` | Missing `GROQ_API_KEY` (no env var, no `st.secrets`) | Raises clear `ValueError` instructing user how to configure Streamlit Cloud Secrets. |
 | `U-03` | Empty SQL result set (e.g., `WHERE 1 = 0`) | Returns `"Query executed successfully, but returned 0 rows."` |
 | `U-04` | Result set > 25 rows | Truncated to top 25 rows via `df.head(25)`. |
+| `U-05` | Import `agents.analyst_agent` without `GROQ_API_KEY` set | Succeeds cleanly so `SYSTEM_PROMPT`, `TOOLS_SCHEMA`, and `TOOL_MAP` can be inspected; `ValueError` is only raised when calling `ask_agent(...)` or launching CLI. |

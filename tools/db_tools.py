@@ -1,16 +1,10 @@
-﻿import re
+import re
 import duckdb
+
+from tools.sql_guard import FORBIDDEN_SQL_PATTERN, validate_readonly_sql
 
 DB_PATH = "adventureworks.duckdb"
 TABLE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
-
-FORBIDDEN_SQL_KEYWORDS = [
-    "DROP ", "DELETE ", "UPDATE ", "INSERT ", "ALTER ", "EXEC ",
-    "EXECUTE ", "MERGE ", "TRUNCATE ", "CREATE ", "GRANT ", "REVOKE ",
-    "ATTACH ", "DETACH ", "COPY ", "EXPORT ", "IMPORT ", "INSTALL ",
-    "LOAD ", "PRAGMA", "CALL ", "SET ", "DUCKDB_", "READ_CSV",
-    "READ_PARQUET", "READ_JSON", "READ_TEXT", "READ_BLOB", "GLOB(", "GETENV(",
-]
 
 _SHARED_CON: duckdb.DuckDBPyConnection | None = None
 _CACHED_TABLES: str | None = None
@@ -64,16 +58,9 @@ def get_table_schema(table_name: str) -> str:
 
 def run_readonly_sql(sql_query: str) -> str:
     """Executes a read-only SELECT or WITH query against <schema>.<table>."""
-    raw = sql_query.strip().rstrip(";").strip()
-    if ";" in raw:
-        return "Error: Multiple SQL statements are not allowed."
-
-    cleaned = raw.upper()
-    if not (cleaned.startswith("SELECT") or cleaned.startswith("WITH")):
-        return "Error: Only read-only SELECT or CTE (WITH) queries are allowed."
-
-    if any(keyword in cleaned for keyword in FORBIDDEN_SQL_KEYWORDS):
-        return "Error: Restricted SQL keyword or system function blocked."
+    raw, error = validate_readonly_sql(sql_query)
+    if error is not None or raw is None:
+        return error or "Error: Invalid SQL query."
 
     try:
         con = _get_conn()

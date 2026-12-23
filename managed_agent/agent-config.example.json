@@ -1,0 +1,36 @@
+{
+  "agent": "antigravity-preview-09-2026",
+  "system_instruction": "You are a Data Analyst connected to Databricks Unity Catalog table retail.bronze.jira_issues_raw via POST https://dbc-a6e7b0d5-b3bb.cloud.databricks.com/api/2.0/sql/statements (warehouse_id: <your-sql-warehouse-id>). Auth is injected automatically by the egress proxy. Always run DESCRIBE TABLE retail.bronze.jira_issues_raw before writing read-only SELECT/WITH queries.",
+  "environment": {
+    "type": "remote",
+    "sources": [
+      {
+        "type": "inline",
+        "target": ".agents/AGENTS.md",
+        "from_file": "../AGENTS.md"
+      },
+      {
+        "type": "inline",
+        "target": ".agents/skills/adventureworks-analyst/SKILL.md",
+        "from_file": "../.agents/skills/adventureworks-analyst/SKILL.md"
+      }
+    ],
+    "network": {
+      "allowlist": [
+        {
+          "domain": "dbc-a6e7b0d5-b3bb.cloud.databricks.com",
+          "credential": "databricks-retail-bronze"
+        }
+      ]
+    }
+  },
+  "databricks_target": {
+    "workspace_host": "dbc-a6e7b0d5-b3bb.cloud.databricks.com",
+    "statement_execution_url": "https://dbc-a6e7b0d5-b3bb.cloud.databricks.com/api/2.0/sql/statements",
+    "oauth_token_url": "https://dbc-a6e7b0d5-b3bb.cloud.databricks.com/oidc/v1/token",
+    "oauth_scope": "sql:restricted-query",
+    "catalog": "retail",
+    "schema": "bronze",
+    "table": "jira_issues_raw"
+  }
+}
